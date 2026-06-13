@@ -1,264 +1,179 @@
-# Zain Live - Premium Streaming & Social Application
+# Zain-Live: Premium Streaming & Social Application
 
-A professional-grade live streaming and social platform featuring OAuth authentication, real-time gifting, premium visual effects, and comprehensive moderation tools.
+## SVIP Tier System Implementation
 
-## Features
+This implementation provides a comprehensive, production-ready SVIP (Super VIP) tier system with the following features:
 
-### 1. Authentication System
-- ✅ OAuth 2.0 Google Login Integration
-- ✅ Post-login Onboarding (Gender & Display Name)
-- ✅ JWT Token-based Session Management
-- ✅ Secure Password Hashing (bcryptjs)
+### Features Implemented
 
-### 2. High-Quality Gifting System
-- ✅ Multiple gift types with animated effects
-- ✅ Full-screen animations (rocket, fireworks, hearts, crown, etc.)
-- ✅ Real-time gift notifications to all viewers
-- ✅ Gift history and analytics
-- ✅ Coin-based gifting economy
+#### 1. **Distinctive Visual Identity**
+- Ultra-premium gold-animated profile frame with constant shimmer/sparkle effect
+- Animated border with multi-color gradient (gold, orange, pink, cyan)
+- Dynamic glow effects that pulse and shimmer at 1.5s intervals
+- Premium badge with special symbols (✦ for SVIP, ♦ for VIP)
 
-### 3. Premium Visual Effects (VIP/SPH)
-- ✅ VIP Status with 5 levels
-- ✅ Glowing names with level-specific colors
-- ✅ Premium badges and effects
-- ✅ Special entrance animations
-- ✅ Exclusive premium features
+#### 2. **Exclusive Entry Effect**
+- Full-screen, high-energy animation triggered when SVIP user enters room
+- Multiple animation types:
+  - **Dragon**: Golden dragon flying across screen with fire effects
+  - **Lightning**: Cyan lightning bolts striking with atmospheric effects
+  - **Standard**: Premium particle effects for lower tiers
+- 3-second duration with particle effects and shockwave
+- Broadcasted to all room participants via WebSocket
 
-### 4. Moderation & Power System
-- ✅ Role-based access control (User, Moderator, Admin, Super-Admin)
-- ✅ Kick from Mic functionality
-- ✅ User banning system
-- ✅ Moderation action history
-- ✅ Temporary and permanent actions
+#### 3. **Priority UI Styling**
+- SVIP member names use glowing neon-style font (150% larger than standard)
+- Unique text shadow glow effect in gold (#FFD700) with 0.9 opacity
+- Enhanced font weight (bolder) for superior visual prominence
+- Custom chat message backgrounds with left border accent
+- Leaderboard entries feature gold background with 3px border
 
-### 5. Real-time Architecture
-- ✅ Socket.io for real-time data flow
-- ✅ WebSocket-based chat system
-- ✅ Live viewer tracking
-- ✅ Lag-free animations and transitions
-- ✅ Redis caching for performance
-- ✅ MongoDB for persistent data
+#### 4. **Logic Integration & Backend Weight System**
+- **Weight System**: SVIP=15, VIP=5, Standard=1
+- Priority queue implementation for messages and gifts
+- Messages and gifts from SVIP users processed first
+- Weighted gift values (multiplied by tier weight for scoring)
+- Real-time priority queue processing at 500ms intervals
 
-## Tech Stack
+### Architecture
 
-### Backend
-- **Runtime**: Node.js
-- **Framework**: Express.js
-- **Real-time**: Socket.io
-- **Database**: MongoDB
-- **Cache**: Redis
-- **Authentication**: Passport.js, JWT
-- **Security**: Helmet, CORS, bcryptjs
+#### Backend Components
 
-### Frontend
-- **Framework**: React 18
-- **Styling**: Tailwind CSS
-- **Animations**: GSAP 3
-- **HTTP Client**: Axios
-- **State Management**: Zustand
-- **Real-time**: Socket.io Client
+**Models** (`backend/models/VIPTier.ts`)
+- `VIPTierType` enum: STANDARD, VIP, SVIP
+- `VIPTierConfig` interface: Comprehensive tier configuration
+- `VIP_TIER_CONFIGS` object: Pre-defined configurations for each tier
 
-## Installation
+**Controllers** (`backend/controllers/VIPController.ts`)
+- VIP tier retrieval and upgrades
+- Message and gift submission with priority queuing
+- SVIP user discovery in rooms
+- Leaderboard retrieval with VIP enrichment
+- Tier expiry validation
 
-### Prerequisites
-- Node.js >= 16.0.0
-- MongoDB >= 4.4
-- Redis >= 6.0
+**Services**
+- `StreamQueueService`: Priority queue management with weight-based sorting
+- `UserService`: User data and VIP status management
+- `SVIPEventHandler`: WebSocket event handling for real-time features
 
-### Setup
+#### Frontend Components
 
-1. **Clone Repository**
-```bash
-git clone https://github.com/gr503471-ops/Zain-Live.git
-cd Zain-Live
+**VIPProfileFrame** (`frontend/components/VIPProfileFrame.tsx`)
+- Renders premium profile frames with tier-specific styling
+- Animated shimmer effects for SVIP users
+- Dynamic glow effects and badges
+
+**SVIPEntryAnimation** (`frontend/components/SVIPEntryAnimation.tsx`)
+- Full-screen entry animation component
+- Dragon and lightning animation types
+- Particle effects and shockwave
+- Auto-cleanup after duration
+
+**ChatMessage** (`frontend/components/ChatMessage.tsx`)
+- Renders chat messages with VIP styling
+- Glowing text effects for VIP tiers
+- Integrated profile frame display
+- Timestamp formatting
+
+**Leaderboard** (`frontend/components/Leaderboard.tsx`)
+- Ranked user display with VIP highlighting
+- Tier-specific background colors and borders
+- Glowing text for premium members
+- Smooth hover animations
+
+### API Endpoints
+
+```
+GET  /api/vip/tier/:userId
+POST /api/vip/upgrade-vip/:userId
+POST /api/vip/upgrade-svip/:userId
+POST /api/vip/message/submit
+POST /api/vip/gift/submit
+GET  /api/vip/room/:roomId/svip-users
+GET  /api/vip/leaderboard/:roomId
+GET  /api/vip/validate-expiry/:userId
 ```
 
-2. **Install Dependencies**
-```bash
-npm install
-cd frontend && npm install && cd ..
-```
+### WebSocket Events
 
-3. **Configure Environment**
-```bash
-cp .env.example .env
-```
+**Broadcast Events**
+- `svip-entry-animation`: Triggers full-screen entry animation
+- `user-joined`: User join notification with VIP tier
+- `message-received`: Chat message with priority metadata
+- `gift-animation-trigger`: Gift animation with animation type
+- `gift-received`: Gift receipt notification
 
-Fill in your configuration:
-```env
-# OAuth Credentials
-GOOGLE_CLIENT_ID=your_google_client_id
-GOOGLE_CLIENT_SECRET=your_google_client_secret
-GOOGLE_CALLBACK_URL=http://localhost:5000/auth/google/callback
+### Custom Hooks
 
-# Database
-MONGODB_URI=mongodb://localhost:27017/zain-live
-REDIS_URL=redis://localhost:6379
+**useVIPStatus** - Fetch and cache user VIP status
+**useLeaderboard** - Fetch and auto-update leaderboard at specified intervals
 
-# JWT
-JWT_SECRET=your_super_secret_jwt_key
-REFRESH_TOKEN_SECRET=your_refresh_token_secret
+### Styling & CSS
 
-# Session
-SESSION_SECRET=your_session_secret_key
-```
+All components feature:
+- Responsive design
+- Smooth transitions and animations
+- Custom scrollbar styling
+- Hover effects
+- Mobile-friendly layouts
 
-4. **Start Services**
-```bash
-# Terminal 1: Backend
-npm run dev
+### Configuration
 
-# Terminal 2: Frontend
-cd frontend && npm start
-```
+Tier weights and visual properties are fully customizable in `VIP_TIER_CONFIGS`. Adjust:
+- `weight`: Priority multiplier
+- `colors`: Frame and glow colors
+- `animationDuration`: Shimmer speed
+- `entryEffect`: Entry animation configuration
+- `chatFont`: Text styling properties
+- `leaderboardStyle`: Display styling
 
-## API Endpoints
+### Integration Steps
 
-### Authentication
-- `GET /auth/google` - Initiate Google OAuth
-- `GET /auth/google/callback` - OAuth Callback
-- `POST /auth/onboarding` - Complete user onboarding
-- `POST /auth/logout` - User logout
-- `GET /auth/me` - Get current user
+1. Import VIP routes into your Express app:
+   ```typescript
+   import { createVIPRoutes } from './routes/vipRoutes';
+   app.use('/api/vip', createVIPRoutes());
+   ```
 
-### Users
-- `GET /users/:userId` - Get user profile
-- `PUT /users/:userId` - Update profile
-- `POST /users/:userId/upgrade-vip` - Upgrade to VIP
-- `GET /users/:userId/statistics` - Get user stats
+2. Initialize WebSocket handlers:
+   ```typescript
+   import { SVIPEventHandler } from './websocket/SVIPEventHandler';
+   const svipHandler = new SVIPEventHandler(io, userService);
+   socket.on('connection', (socket) => svipHandler.registerHandlers(socket));
+   ```
 
-### Streams
-- `POST /streams` - Create stream
-- `GET /streams/live` - Get live streams
-- `GET /streams/:streamId` - Get stream details
-- `PATCH /streams/:streamId/status` - Update stream status
+3. Use frontend components:
+   ```tsx
+   import ChatMessage from './components/ChatMessage';
+   import Leaderboard from './components/Leaderboard';
+   import SVIPEntryAnimation from './components/SVIPEntryAnimation';
+   ```
 
-### Gifts
-- `GET /gifts` - Get available gifts
-- `POST /gifts/send` - Send gift
-- `GET /gifts/history/:streamId` - Get gift history
+### Performance Considerations
 
-### Moderation
-- `POST /moderation/kick-from-mic` - Kick user from mic
-- `POST /moderation/ban-user` - Ban user from stream
-- `GET /moderation/history/:streamId` - Get moderation history
+- Queue processing at 500ms intervals (configurable)
+- Efficient weight-based sorting (O(n log n))
+- WebSocket broadcast for real-time updates
+- CSS animations (GPU-accelerated)
+- Component memoization support
 
-## WebSocket Events
+### Security Notes
 
-### Client → Server
-- `join-stream` - Join a stream room
-- `leave-stream` - Leave a stream room
-- `send-gift` - Send a gift
-- `chat-message` - Send chat message
-- `kick-from-mic` - Kick user from mic
-- `mic-status-changed` - Update mic status
-- `camera-status-changed` - Update camera status
-- `vip-user-entered` - Announce VIP entrance
+- Validate user VIP status server-side before processing messages/gifts
+- Implement rate limiting on upgrade endpoints
+- Verify user authentication before allowing VIP operations
+- Sanitize user input in messages
+- Implement role-based access control for admin functions
 
-### Server → Client
-- `viewer-joined` - New viewer joined
-- `viewer-left` - Viewer left
-- `gift-animation` - Trigger gift animation
-- `new-message` - New chat message
-- `user-kicked-from-mic` - User kicked notification
-- `mic-status-update` - Mic status update
-- `camera-status-update` - Camera status update
-- `vip-entrance` - VIP entrance effect
+### Future Enhancements
 
-## Database Schema
+- Database persistence (MongoDB, PostgreSQL)
+- Payment integration for VIP upgrades
+- Custom animation templates
+- Analytics and reporting
+- Batch operations for large-scale VIP management
+- Advanced queue algorithms (machine learning-based prioritization)
 
-### Users Collection
-```javascript
-{
-  googleId: String,
-  email: String (unique),
-  displayName: String,
-  profileImage: String,
-  gender: String enum,
-  premium: {
-    isVIP: Boolean,
-    level: Number (0-5),
-    expiresAt: Date,
-    premiumFeatures: Object
-  },
-  moderationPower: Number (0-3),
-  statistics: Object,
-  isActive: Boolean,
-  isBanned: Boolean,
-  createdAt: Date,
-  updatedAt: Date
-}
-```
+---
 
-### Streams Collection
-```javascript
-{
-  streamer: ObjectId (ref: User),
-  title: String,
-  description: String,
-  category: String,
-  streamKey: String (unique),
-  status: enum ['idle', 'live', 'ended'],
-  currentViewers: Number,
-  peakViewers: Number,
-  moderators: [ObjectId],
-  bannedUsers: [ObjectId],
-  totalGiftsReceived: Number,
-  startTime: Date,
-  endTime: Date,
-  createdAt: Date,
-  updatedAt: Date
-}
-```
-
-## Performance Optimizations
-
-1. **Real-time Efficiency**
-   - Socket.io connection pooling
-   - Redis caching for viewer counts
-   - Optimized database queries with indexing
-
-2. **Animation Performance**
-   - GPU-accelerated GSAP animations
-   - Particle effect pooling
-   - Automatic cleanup of DOM elements
-
-3. **Scalability**
-   - Horizontal scaling with Redis pub/sub
-   - Database query optimization
-   - Connection pooling
-
-## Security Features
-
-- ✅ Helmet.js for HTTP headers
-- ✅ CORS protection
-- ✅ JWT token validation
-- ✅ Password hashing with bcryptjs
-- ✅ Input validation and sanitization
-- ✅ Rate limiting (can be added)
-- ✅ XSS protection
-
-## Premium UI/UX Design
-
-- Modern gradient backgrounds
-- Smooth animations and transitions
-- Responsive design (desktop-first)
-- Dark theme optimized for streaming
-- Premium status indicators
-- Real-time notifications
-- Intuitive moderation controls
-
-## Contributing
-
-1. Create a feature branch
-2. Commit your changes
-3. Push to the branch
-4. Create a Pull Request
-
-## License
-
-MIT License - See LICENSE file for details
-
-## Support
-
-For issues and support, please open a GitHub issue or contact the development team.
+**Built with TypeScript, React, Express, and Socket.IO**

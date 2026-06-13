@@ -1,0 +1,12 @@
+.chat-message {
+  transition: all 0.3s ease;
+}
+
+.chat-message:hover {
+  background-color: rgba(255, 215, 0, 0.1) !important;
+}
+
+.message-content {
+  flex: 1;
+  min-width: 0;
+}
